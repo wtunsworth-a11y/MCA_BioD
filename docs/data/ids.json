@@ -40,5 +40,47 @@
   "note": "",
   "at": "2026-11-28T03:32:22.706037+00:00",
   "url": ""
+ },
+ {
+  "image": "Varanidae_008",
+  "user": "Will Unsworth",
+  "vote": true,
+  "counted": true,
+  "family": "Varanidae",
+  "genus": "Varanus",
+  "species": "prasinus",
+  "provisional": "",
+  "unid": false,
+  "flags": {
+   "range": false,
+   "newsp": false,
+   "review": false
+  },
+  "confidence": "Sure",
+  "local": "",
+  "note": "",
+  "at": "2026-11-28T22:31:36.31491+00:00",
+  "url": ""
+ },
+ {
+  "image": "Varanidae_011",
+  "user": "Will Unsworth",
+  "vote": true,
+  "counted": true,
+  "family": "Varanidae",
+  "genus": "Varanus",
+  "species": "",
+  "provisional": "",
+  "unid": false,
+  "flags": {
+   "range": false,
+   "newsp": false,
+   "review": false
+  },
+  "confidence": "Best guess",
+  "local": "",
+  "note": "Hypsilurus?",
+  "at": "2026-11-28T22:34:23.628007+00:00",
+  "url": ""
  }
 ]

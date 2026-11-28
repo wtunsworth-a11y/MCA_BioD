@@ -948,9 +948,9 @@ function openAuth(after, startAt) {
   const err = t => { msg.className = "msg err"; msg.textContent = t; };
   const friendly = e => /rate|seconds|too many/i.test(e.message || "") ? "Too many sign-in emails were sent recently. Please wait a few minutes and try again." : (e.message || "Something went wrong. Please try again.");
 
-  const stepEmail = () => {
-    box.textContent = "";
-    const email = el("input",{type:"email", id:"authEmail", autocomplete:"email", required:true, placeholder:"you@example.org"});
+  const stepEmail = (prefill) => {
+    box.textContent = ""; msg.className = "msg"; msg.textContent = "";
+    const email = el("input",{type:"email", id:"authEmail", autocomplete:"email", required:true, placeholder:"you@example.org", value: typeof prefill === "string" ? prefill : ""});
     const go = el("button",{class:"btn primary", type:"submit", text:"Email me a sign-in code"});
     const bot = el("div",{class:"botcheck", "aria-label":"Check that you are not a robot"});
     let botToken = "", botId = null;
@@ -984,15 +984,19 @@ function openAuth(after, startAt) {
     const go = el("button",{class:"btn primary", type:"submit", text:"Sign in"});
     const f = el("form",{style:"display:grid;gap:14px"},
       el("h2",{id:"authTitle", text:"Check your email"}),
-      el("p",{}, "We've sent a 6-digit code to ", el("b",{text:addr}), ". Type it here, or click the link in the same email. It may take a minute to arrive; check your spam folder too. Please don't ask for another code meanwhile, as a new one cancels the first."),
+      el("p",{}, "We've sent a 6-digit code to ", el("b",{text:addr}), ". Type it here. It may take a few minutes to arrive; check your spam folder too. Please don't ask for another code meanwhile, as a new one cancels the first."),
       el("label",{for:"authCode"}, "Sign-in code", code),
-      el("div",{class:"row"}, go, el("button",{type:"button", class:"linkbtn", text:"Use a different email", onclick: stepEmail})), msg);
+      el("div",{class:"row"}, go, el("button",{type:"button", class:"linkbtn", text:"Send a new code or use a different email", onclick: () => stepEmail(addr)})), msg);
     f.addEventListener("submit", async e => {
       e.preventDefault(); if (!/^\d{6}$/.test(code.value.trim())) return err("Enter the 6 digits from the email.");
       go.disabled = true; msg.className = "msg"; msg.textContent = "Checking…";
       const { error } = await S.sb.auth.verifyOtp({ email: addr, token: code.value.trim(), type: "email" });
       go.disabled = false;
-      if (error) return err("That code didn't work. Check it, or use the link in the email.");
+      if (error) {
+        err(/expired|invalid/i.test(error.message || "") ? "That code has expired or was already used. " : "That code didn't work. Check the digits, or ");
+        msg.append(el("button",{type:"button", class:"linkbtn", text:"send a new code", onclick: () => stepEmail(addr)}), ".");
+        return;
+      }
       await afterSignIn();
     });
     box.append(f); code.focus();

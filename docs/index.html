@@ -302,6 +302,8 @@ a.btn{text-decoration:none;justify-content:center}
 .comment .who b{color:var(--ink)}
 .cform{display:grid;gap:8px}
 .cform textarea{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;color:var(--ink);resize:vertical}
+#modSheet,#authSheet{overflow-y:auto !important;align-items:flex-start !important}
+#modSheet .modpanel{margin:0 auto 24px}
 .modpanel{background:var(--surface);color:var(--ink);border-radius:16px;width:min(1100px,100%);margin:0 auto;padding:26px;display:grid;gap:24px}
 .modpanel h2{margin:0}
 .modpanel h3{margin:0 0 10px;font-size:18px}
@@ -882,6 +884,10 @@ function idForm(img) {
   });
   return form;
 }
+/* Dates from the database are UTC; show them in the viewer's own time zone. */
+const toDate = iso => { const d = iso ? new Date(iso) : null; return d && !isNaN(d) ? d : null; };
+const fmtDate = iso => { const d = toDate(iso); return d ? d.toLocaleDateString(undefined, {day:"numeric", month:"short", year:"numeric"}) : ""; };
+const fmtDateTime = iso => { const d = toDate(iso); return d ? d.toLocaleString(undefined, {day:"numeric", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit"}) : ""; };
 /* ---------- community data (Supabase) ---------- */
 const PROV = /\b(sp|spp|cf|aff|nov)\b\.?|\bn\.\s*sp\b|["'“”‘’?]|\s\S+\s/i;
 function rowToEntry(r) {
@@ -909,7 +915,7 @@ async function loadCommunity() {
 }
 function updateCounts() {
   const nv = S.ids.filter(isVote).length, latest = S.ids.reduce((a, v) => v.at > a ? v.at : a, "");
-  $("#updated").textContent = S.ids.length ? `${nv} counted identifications · latest ${latest.slice(0,10)}` : "No identifications yet";
+  $("#updated").textContent = S.ids.length ? `${nv} counted identifications · latest ${fmtDate(latest)}` : "No identifications yet";
 }
 function refreshAll() { renderFamilies(); renderGrid(); }
 function renderAuthNav() {
@@ -1066,7 +1072,7 @@ function renderModeration() {
     el("div",{class:"row", style:"display:flex;justify-content:space-between;gap:10px;align-items:center"}, el("h2",{id:"modTitle", text:"Moderation"}), el("button",{class:"x", type:"button", "aria-label":"Close", text:"×", onclick: close})),
     el("section",{}, el("h3",{text:`New members waiting for approval (${pending.length})`}),
       pending.length ? table(["Name","Organisation","Groups","Joined",""], pending.map(p => el("tr",{},
-        el("td",{text:p.display_name}), el("td",{text:p.affiliation || ""}), el("td",{text:(p.expertise||[]).map(famLabel).join(", ")}), el("td",{text:(p.created_at||"").slice(0,10)}),
+        el("td",{text:p.display_name}), el("td",{text:p.affiliation || ""}), el("td",{text:(p.expertise||[]).map(famLabel).join(", ")}), el("td",{text:fmtDate(p.created_at)}),
         el("td",{}, btn("Approve", () => modUpdate("profiles", p.id, {status:"approved"})), btn("Block", () => modUpdate("profiles", p.id, {status:"blocked"}), true)))))
       : el("p",{class:"none", text:"Nobody is waiting."})),
     el("section",{}, el("h3",{text:`All members (${people.length})`}),
@@ -1077,12 +1083,12 @@ function renderModeration() {
           p.is_moderator ? btn("Remove moderator", () => modUpdate("profiles", p.id, {is_moderator:false}), true) : (p.status === "approved" ? btn("Make moderator", () => modUpdate("profiles", p.id, {is_moderator:true})) : "")]))))),
     el("section",{}, el("h3",{text:"Latest identifications"}),
       table(["When","Image","Who","Name","Note",""], [...S.ids].sort((a,b) => a.at < b.at ? 1 : -1).slice(0,60).map(v => el("tr",{},
-        el("td",{text:(v.at||"").slice(0,16).replace("T"," ")}), el("td",{}, imgLink(v.image)), el("td",{text: who(v.uid)}),
-        el("td",{text: v.unid ? "not identifiable" : [v.genus, v.species || v.provisional].filter(Boolean).join(" ") || v.family || "note"}), el("td",{text:(v.note||"").slice(0,80)}),
+        el("td",{text:fmtDateTime(v.at)}), el("td",{}, imgLink(v.image)), el("td",{text: who(v.uid)}),
+        el("td",{text: v.unid ? "not identifiable" : [v.genus, v.species || v.provisional].filter(Boolean).join(" ") || v.family || "note"}), el("td",{text:v.note || ""}),
         el("td",{}, v.hidden ? btn("Unhide", () => modUpdate("identifications", v.rowId, {hidden:false})) : btn("Hide", () => modUpdate("identifications", v.rowId, {hidden:true}), true)))))),
     el("section",{}, el("h3",{text:"Latest comments"}),
       table(["When","Image","Who","Comment",""], [...(S.comments||[])].reverse().slice(0,60).map(c => el("tr",{},
-        el("td",{text:(c.created_at||"").slice(0,16).replace("T"," ")}), el("td",{}, imgLink(c.image)), el("td",{text: who(c.user_id)}), el("td",{text:c.body}),
+        el("td",{text:fmtDateTime(c.created_at)}), el("td",{}, imgLink(c.image)), el("td",{text: who(c.user_id)}), el("td",{text:c.body}),
         el("td",{}, c.hidden ? btn("Unhide", () => modUpdate("comments", c.id, {hidden:false})) : btn("Hide", () => modUpdate("comments", c.id, {hidden:true}), true)))))));
   sh.append(panel);
 }
@@ -1098,7 +1104,7 @@ function commentsNode(img) {
     const acts = [];
     if (mine) acts.push(el("button",{type:"button", class:"linkbtn", text:"Delete", onclick: async () => { const { error } = await S.sb.from("comments").delete().eq("id", c.id); if (error) return toast(error.message); await loadCommunity(); showDetail(img.id); }}));
     if (mod) acts.push(el("button",{type:"button", class:"linkbtn", text: c.hidden ? "Unhide" : "Hide", onclick: async () => { const { error } = await S.sb.from("comments").update({hidden: !c.hidden}).eq("id", c.id); if (error) return toast(error.message); await loadCommunity(); showDetail(img.id); }}));
-    box.append(el("div",{class:"comment"}, el("div",{class:"who"}, el("b",{text:(S.profiles[c.user_id] || {}).display_name || "Member"}), " · " + (c.created_at || "").slice(0,10),
+    box.append(el("div",{class:"comment"}, el("div",{class:"who"}, el("b",{text:(S.profiles[c.user_id] || {}).display_name || "Member"}), " · " + fmtDateTime(c.created_at),
       c.hidden ? el("span",{class:"tag hidden", text:"hidden"}) : null, acts.length ? [" · ", ...acts] : null), el("div",{text:c.body})));
   });
   const ta = el("textarea",{id:"cBody", rows:"2", maxlength:"1500", placeholder:"Add a comment or question"});
@@ -1218,7 +1224,7 @@ function showDetail(id) {
     if (x.hidden) tags.push(el("span",{class:"tag hidden", text:"hidden"}));
     if (S.me && S.me.is_moderator && x.rowId) tags.push(el("button",{type:"button", class:"modbtn" + (x.hidden ? "" : " warn"), text: x.hidden ? "Unhide" : "Hide",
       onclick: async () => { const { error } = await S.sb.from("identifications").update({hidden: !x.hidden}).eq("id", x.rowId); if (error) return toast(error.message); await loadCommunity(); refreshAll(); showDetail(img.id); }}));
-    ul.append(el("li",{class: x.vote ? "" : "note-entry"}, el("span"), el("div",{}, el("div",{class:"who"}, el("b",{text:x.user}), tags, " · " + (x.at||"").slice(0,10), url ? [" · ", el("a",{href:url, target:"_blank", rel:"noopener", text:"discussion"})] : ""), what,
+    ul.append(el("li",{class: x.vote ? "" : "note-entry"}, el("span"), el("div",{}, el("div",{class:"who"}, el("b",{text:x.user}), tags, " · " + fmtDate(x.at), url ? [" · ", el("a",{href:url, target:"_blank", rel:"noopener", text:"discussion"})] : ""), what,
       x.local ? el("div",{class:"why", text:"Local or common name: " + x.local}) : null, x.note ? el("div",{class:"why", text:x.note}) : null)));
   }
   const cta = idForm(img);

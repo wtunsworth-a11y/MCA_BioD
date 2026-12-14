@@ -184,6 +184,21 @@ Rscript run_mca.R --buffer-km 10
 - GBIF holds only about 3,400 records inside the MCA. Tier 3 therefore mostly means "not surveyed", not "absent".
 - IUCN range maps or Area of Habitat (from the IUCN spatial data download, which needs a login) would show which tier 3 species could occur there. So would an elevation and habitat match against the plateau. Local and Indigenous knowledge, and survey reports for the plateau, should add species GBIF misses.
 
+
+## Maps
+
+`make_maps.R` draws the four report maps into `output/maps/`:
+
+1. **Location:** where the MCA sits in PNG.
+2. **Records:** GBIF records found inside the MCA and within 25 km.
+3. **Record review:** the two mislocated records and the birdwing's blurred locations.
+4. **Results:** where the priority species were recorded.
+
+It needs the outputs of `run_mca.R`, `audit_mca_records.R` and `audit_mca_blurred.R`, plus these base layers in the git-ignored `data/base/`:
+- PNG provinces from GADM 4.1: <https://geodata.ucdavis.edu/gadm/gadm4.1/json/gadm41_PNG_1.json.zip>
+- 30 arc-second elevation from geodata: <https://geodata.ucdavis.edu/geodata/elv/PNG_elv_msk.zip>
+- Place names geocoded with OpenStreetMap Nominatim, saved as `places.json`.
+
 ## Caveats from the paper
 
 The ranked list is a **starting point** for national review, not a final

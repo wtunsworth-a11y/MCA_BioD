@@ -33,6 +33,7 @@ if (!file.exists(boundary)) {
 # National Target 4 list (from the cached IUCN assessments)
 assessments <- fetch_threatened_assessments(country, cache_dir)
 species <- standardise_assessments(assessments, focal = country)
+species <- apply_png_names(species)
 scored <- score_species(species)
 scored <- scored[is_true(scored$in_focal), , drop = FALSE]
 ranked <- rank_species(scored)

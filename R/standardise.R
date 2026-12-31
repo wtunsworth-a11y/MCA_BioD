@@ -109,3 +109,16 @@ common_name <- function(names) {
   main <- Filter(function(n) isTRUE(n$main), eng)
   as.character((if (length(main)) main else eng)[[1]]$name)
 }
+
+#' Replace IUCN English common names with names recognised in Papua New Guinea
+#' where review/png_common_names.csv gives one (e.g. PNG Forest Authority
+#' standard trade names for timber trees). Keeps the IUCN name in iucn_common_name.
+apply_png_names <- function(df, file = file.path("review", "png_common_names.csv")) {
+  df$iucn_common_name <- df$common_name
+  if (!file.exists(file)) return(df)
+  nm <- read.csv(file, stringsAsFactors = FALSE, encoding = "UTF-8")
+  i <- match(df$scientific_name, nm$scientific_name)
+  hit <- !is.na(i)
+  df$common_name[hit] <- nm$png_common_name[i[hit]]
+  df
+}

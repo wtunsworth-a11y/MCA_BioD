@@ -6,6 +6,9 @@
 #   data/base/gadm41_PNG_1.json            PNG provinces (GADM 4.1)
 #   data/base/PNG_elv_msk.tif              elevation, 30 arc-seconds (geodata)
 #   data/base/places.json                  place names (OpenStreetMap Nominatim)
+#   data/fabdem/*_FABDEM_V1-2.tif          optional: FABDEM v1.2 30 m tiles; used for
+#                                          the close-up maps (2 and 4) and the MCA's
+#                                          elevation range when present
 #   output/MCA_target4_ranked.csv          from run_mca.R
 #   output/MCA_gbif_records_audit.csv      from audit_mca_records.R
 #   output/MCA_blurred_records.csv         from audit_mca_blurred.R
@@ -28,6 +31,19 @@ mca <- st_read("data/mca/managalas_wdpa.geojson", quiet = TRUE) |> st_make_valid
 buf <- st_transform(st_buffer(st_transform(mca, utm), 25000), 4326)
 prov <- st_read("data/base/gadm41_PNG_1.json", quiet = TRUE)
 dem <- rast("data/base/PNG_elv_msk.tif")
+# FABDEM (forests and buildings removed Copernicus DEM, 30 m): bare-earth
+# terrain for the close-up maps. Sea is stored as 0 or no data; both are masked.
+fab_files <- list.files("data/fabdem", pattern = "FABDEM.*\\.tif$", full.names = TRUE)
+fab <- NULL
+if (length(fab_files)) {
+  fab <- if (length(fab_files) == 1) rast(fab_files) else mosaic(sprc(lapply(fab_files, rast)))
+  fab <- classify(fab, cbind(-Inf, 0, NA), right = TRUE)
+  ev <- extract(fab, vect(mca), fun = NULL)[[2]]
+  q <- quantile(ev, c(0, 0.05, 0.5, 0.95, 1), na.rm = TRUE)
+  writeLines(sprintf("MCA elevation (FABDEM 30 m): min %.0f m, 5%% %.0f m, median %.0f m, 95%% %.0f m, max %.0f m",
+                     q[1], q[2], q[3], q[4], q[5]), "output/maps/mca_elevation.txt")
+  message(readLines("output/maps/mca_elevation.txt"))
+}
 
 pl <- jsonlite::read_json("data/base/places.json")
 place <- function(key, label) {
@@ -40,8 +56,9 @@ towns <- rbind(place("Popondetta, Oro, Papua New Guinea", "Popondetta"),
                place("Embi, Oro, Papua New Guinea", "Embi"))
 
 # Terrain: hillshade blended with a soft green-to-brown elevation tint.
-terrain_df <- function(xmin, xmax, ymin, ymax) {
-  r <- crop(dem, ext(xmin, xmax, ymin, ymax))
+terrain_df <- function(xmin, xmax, ymin, ymax, src = dem, agg = 1) {
+  r <- crop(src, ext(xmin, xmax, ymin, ymax))
+  if (agg > 1) r <- aggregate(r, agg, fun = "mean", na.rm = TRUE)
   sl <- terrain(r, "slope", unit = "radians"); as <- terrain(r, "aspect", unit = "radians")
   hs <- shade(sl, as, angle = 40, direction = 315)
   d <- as.data.frame(c(r, hs), xy = TRUE, na.rm = FALSE)
@@ -119,7 +136,9 @@ save_map(m1, "map1_location.png", h = 12.5)
 
 # Map 2: records found ------------------------------------------------------
 ex <- c(147.72, 148.92, -9.76, -8.56)
-td <- terrain_df(ex[1], ex[2], ex[3], ex[4])
+td <- if (is.null(fab)) terrain_df(ex[1], ex[2], ex[3], ex[4]) else
+  terrain_df(ex[1], ex[2], ex[3], ex[4], src = fab, agg = 4)
+terrain_note <- if (is.null(fab)) "Terrain: 1 km elevation grid." else "Terrain: FABDEM v1.2 (30 m, shown at ~120 m)."
 base_detail <- function() {
   list(geom_raster(data = td, aes(x, y, fill = fill)), scale_fill_identity(),
        geom_sf(data = buf, fill = NA, colour = col_buf, linewidth = 0.4, linetype = "22"),
@@ -141,7 +160,7 @@ m2 <- ggplot() + base_detail() +
   labs(title = "Step 2: GBIF records found in and around the MCA",
        subtitle = sprintf("%d records of %d PNG Target 4 species fell inside the MCA or within 25 km of it.",
                           nrow(r2), length(unique(r2$species))),
-       caption = "GBIF specimens and observations, retrieved 28 Nov 2026. Terrain: 1 km elevation grid.\nSeveral records can share one point.") +
+       caption = paste("GBIF specimens and observations, retrieved 28 Nov 2026.", terrain_note, "\nSeveral records can share one point.")) +
   theme_map()
 save_map(m2, "map2_records.png")
 
@@ -226,7 +245,7 @@ m4 <- ggplot() + base_detail() +
   guides(colour = guide_legend(order = 1), shape = guide_legend(order = 2)) +
   labs(title = "Results: where the MCA's priority species were recorded",
        subtitle = "Eight trees were collected on the plateau inside the MCA;\nmost nearby records come from the Popondetta lowlands.",
-       caption = "Records kept after review. Labels give the number of priority species and the collection years in each area.") +
+       caption = paste("Records kept after review. Labels give the number of priority species and the collection years in each area.\n", terrain_note)) +
   theme_map()
 save_map(m4, "map4_results.png", h = 15)
 cat("Maps written to output/maps\n")

@@ -106,7 +106,7 @@ rec$status <- ifelse(rec$species %in% removed_sp, "Removed: mislocated",
                ifelse(rec$inside, "Inside the MCA", "Within 25 km")))
 cls <- mca_list$class[match(rec$species, mca_list$scientific_name)]
 rec$group <- c(MAGNOLIOPSIDA = "Trees and shrubs", ACTINOPTERYGII = "Freshwater fishes",
-               INSECTA = "Butterfly", AVES = "Bird")[cls]
+               INSECTA = "Butterfly", AVES = "Bird", AMPHIBIA = "Frogs")[cls]
 
 # Map 1: location -----------------------------------------------------------
 oro <- prov[prov$NAME_1 == "Oro", ]
@@ -160,7 +160,7 @@ m2 <- ggplot() + base_detail() +
   labs(title = "Step 2: GBIF records found in and around the MCA",
        subtitle = sprintf("%d records of %d PNG Target 4 species fell inside the MCA or within 25 km of it.",
                           nrow(r2), length(unique(r2$species))),
-       caption = paste("GBIF specimens and observations, retrieved 28 Nov 2026.", terrain_note, "\nSeveral records can share one point.")) +
+       caption = paste("GBIF specimens and observations, retrieved 31 Dec 2026.", terrain_note, "\nSeveral records can share one point.")) +
   theme_map()
 save_map(m2, "map2_records.png")
 
@@ -215,14 +215,17 @@ area_of <- function(loc) {
   ifelse(grepl("Siurane|Toma|Managalase|Inota|Hydrographers", loc, ignore.case = TRUE), "Managalase villages &\nHydrographers Range",
   ifelse(grepl("Dobodura|Samboga|Sambota|Embi|Amboga", loc), "Dobodura Plain & Embi Lakes",
   ifelse(grepl("Buna|Isaveni|Popondetta|Popundetta|Sangara|Avindo|Auga|Garara|Budi", loc), "Popondetta & Buna streams",
-  ifelse(grepl("Kumusi|Ovi", loc), "Kumusi River", "Other")))))
+  ifelse(grepl("Kumusi|Ovi", loc), "Kumusi River",
+  ifelse(grepl("Obree|Dorobisoro", loc), "Mt Obree (Central Province)", "Other"))))))
 }
 kept$area <- area_of(kept$locality)
 # Pullen 1964 Endiandra latifolia record has no locality text: assign by position.
 kept$area[kept$area == "Other" & kept$inside] <- "Managalase villages &\nHydrographers Range"
 summ <- do.call(rbind, lapply(split(kept, kept$area), function(d) {
   data.frame(area = d$area[1], lon = median(d$lon), lat = median(d$lat),
-             n_sp = length(unique(d$species)), yrs = paste(range(as.numeric(d$year), na.rm = TRUE), collapse = "-"))
+             n_sp = length(unique(d$species)),
+             yrs = if (all(is.na(suppressWarnings(as.numeric(d$year))))) "year not recorded" else
+               paste(range(suppressWarnings(as.numeric(d$year)), na.rm = TRUE), collapse = "-"))
 }))
 summ <- summ[summ$area != "Other", ]
 summ$yrs <- sub("^(\\d+)-\\1$", "\\1", summ$yrs)
@@ -230,12 +233,13 @@ summ$label <- sprintf("%s\n%d species (%s)", summ$area, summ$n_sp, summ$yrs)
 kept$where <- ifelse(kept$inside, "Recorded inside", "Recorded within 25 km")
 # Label positions chosen by hand to sit over open ground or sea.
 lpos <- data.frame(area = c("Popondetta & Buna streams", "Dobodura Plain & Embi Lakes", "Kumusi River",
-                            "Managalase villages &\nHydrographers Range", "Sibium Mountains"),
-                   lx = c(148.02, 148.72, 147.9, 148.665, 147.98), ly = c(-8.62, -8.66, -9.0, -8.925, -9.4))
+                            "Managalase villages &\nHydrographers Range", "Sibium Mountains",
+                            "Mt Obree (Central Province)"),
+                   lx = c(148.02, 148.72, 147.9, 148.665, 148.42, 147.95), ly = c(-8.62, -8.66, -9.0, -8.925, -9.45, -9.56))
 summ <- merge(summ, lpos, by = "area")
 m4 <- ggplot() + base_detail() +
   geom_point(data = kept, aes(lon, lat, colour = group, shape = where), size = 2.2, stroke = 0.9) +
-  scale_colour_manual(values = c("Trees and shrubs" = "#2e7d32", "Freshwater fishes" = "#1565c0")) +
+  scale_colour_manual(values = c("Trees and shrubs" = "#2e7d32", "Freshwater fishes" = "#1565c0", "Frogs" = "#8e24aa")) +
   scale_shape_manual(values = c("Recorded inside" = 16, "Recorded within 25 km" = 1)) +
   geom_segment(data = summ, aes(x = lx, y = ly, xend = lon, yend = lat), linewidth = 0.3, colour = "grey20") +
   geom_label(data = summ, aes(lx, ly, label = label), size = 2.4, fill = "#ffffffe8", label.size = 0.2) +
@@ -244,8 +248,8 @@ m4 <- ggplot() + base_detail() +
            label = "Also confirmed inside by the project team's\nfield observations (not mapped):\nQueen Alexandra's birdwing, Pesquet's parrot") +
   guides(colour = guide_legend(order = 1), shape = guide_legend(order = 2)) +
   labs(title = "Results: where the MCA's priority species were recorded",
-       subtitle = "Eight trees were collected on the plateau inside the MCA;\nmost nearby records come from the Popondetta lowlands.",
+       subtitle = "Eight trees were collected on the plateau inside the MCA; most nearby records\ncome from the Popondetta lowlands, and three treefrogs from Mt Obree.",
        caption = paste("Records kept after review. Labels give the number of priority species and the collection years in each area.\n", terrain_note)) +
-  theme_map()
+  theme_map() + theme(legend.box = "vertical", legend.spacing.y = unit(0, "mm"))
 save_map(m4, "map4_results.png", h = 15)
 cat("Maps written to output/maps\n")

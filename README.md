@@ -98,31 +98,25 @@ where the paper leaves room:
 
 ## Check against the paper (Papua New Guinea)
 
-Run on 27 Nov 2026 against the live API:
+Run on 31 Dec 2026 against the live API (a 27 Nov 2026 run gave 1,299 species and 914 Priority 1):
 
 | | This implementation | Paper, Table 6 |
 |---|---|---|
-| Threatened + EW species | 1,299 qualifying in-country (1,328 listed) | 1,322 |
-| Priority 1 | 914 (70.4%) | 916 (69.3%) |
-| Priority 2 | 385 | — |
+| Threatened + EW species | 1,323 qualifying in-country (1,352 listed) | 1,322 |
+| Priority 1 | 933 (70.5%) | 916 (69.3%) |
+| Priority 2 | 390 | — |
 | Top score | 4000 (*Paphiopedilum bougainvilleanum*, CR) | max 4000 |
-
-Of the 29 listed assessments that don't qualify in PNG:
-- 10 are *Possibly Extant* there.
-- 10 are *Presence Uncertain*.
-- 9 are introduced, vagrant or of uncertain origin.
 
 Each alternative choice changes Priority 1 by at most 5 species:
 
 | Alternative | Priority 1 |
 |---|---|
-| Include *Possibly Extant* | 918 |
-| Treat a missing trend as *Unknown* | 919 |
-| Use the lower bound of numeric ranges | 917 |
+| Include *Possibly Extant* | 937 |
+| Treat a missing trend as *Unknown* | 938 |
+| Use the lower bound of numeric ranges | 936 |
 
-Eight qualifying species use 2.3 criteria, and eight have no recorded
-population trend. The remaining gap with the paper most likely comes from
-Red List updates between versions 2025-2 and 2026-1.
+The remaining gap with the paper comes from Red List updates since the
+paper's data were drawn.
 
 ## Site prioritisation: Managalas Conservation Area
 
@@ -167,21 +161,25 @@ Rscript run_mca.R --buffer-km 10
 - Two species are moved to tier 3 because their only records are mislocated:
   - *Goura scheepmakeri*: a specimen labelled "Aroa River", which is in Central Province. An automated, low-confidence GEOLocate match placed it inside the MCA.
   - *Millettia velvetina*: a specimen labelled "Brown River Station", near Port Moresby, about 70 km from where its coordinates put it.
-- The Queen Alexandra's birdwing records are iNaturalist observations whose coordinates are blurred by about 31 km, so they are marked "Location hidden".
+- Queen Alexandra's birdwing and Pesquet's parrot are confirmed by the project team's field observations; the birdwing's GBIF records are iNaturalist observations blurred by about 31 km.
+- Three treefrogs (*Nyctimystes trachydermis*, *N. gularis*, *N. cheesmani*), Vulnerable in the December 2026 Red List, have Bishop Museum specimens from Mt Obree, 3–13 km south-west of the boundary.
 - Eight tier 1 species are confirmed by specimens collected on the plateau (Sibium Mountains 2013; Hydrographers Range and the Managalase area 1953–1964).
-- Tier 2 records are from the Popondetta–Dobodura–Buna lowlands, mostly collected 1945–1978.
+- Most other tier 2 records are from the Popondetta–Dobodura–Buna lowlands, collected 1943–1978.
 
-**Result** (25 km buffer, after review, 28 Nov 2026):
+**Result** (25 km buffer, after review, 31 Dec 2026):
 
 | Tier | Species | Priority 1 | Priority 2 |
 |---|---|---|---|
-| 1, recorded in the site | 9 | 8 | 1 |
-| 2, recorded nearby | 15 | 13 | 2 |
-| 3, no records nearby | 928 | 861 | 67 |
+| 1, recorded in the site | 10 | 8 | 2 |
+| 2, recorded nearby | 18 | 14 | 4 |
+| 3, no records nearby | 948 | 879 | 69 |
 | 4, marine only | 347 | 32 | 315 |
 
+`make_dashboard_data.py` turns the two output CSVs into the dashboard's data file
+(`output/dashboard/png_mca_target4.csv`).
+
 **Caveats**
-- GBIF holds only about 3,400 records inside the MCA. Tier 3 therefore mostly means "not surveyed", not "absent".
+- GBIF holds fewer than 3,000 records with reliable coordinates inside the MCA. Tier 3 therefore mostly means "not surveyed", not "absent".
 - IUCN range maps or Area of Habitat (from the IUCN spatial data download, which needs a login) would show which tier 3 species could occur there. So would an elevation and habitat match against the plateau. Local and Indigenous knowledge, and survey reports for the plateau, should add species GBIF misses.
 
 
